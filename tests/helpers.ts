@@ -185,6 +185,81 @@ export async function withLinkedWorktreeFixture<T>(
   }
 }
 
+export interface PushDeleteWorktreeFixture {
+  rootDir: string;
+  mainWorktree: string;
+  linkedWorktree: string;
+  mergedBranch: string;
+  squashMergedBranch: string;
+  unmergedBranch: string;
+  cleanup: () => void;
+}
+
+export function createPushDeleteWorktreeFixture(): PushDeleteWorktreeFixture {
+  const rootDir = mkdtempSync(
+    join(process.env.CC_SAFETY_NET_TEST_TMPDIR ?? tmpdir(), 'safety-net-push-delete-'),
+  );
+  const origin = join(rootDir, 'origin.git');
+  const seed = join(rootDir, 'seed');
+  const mainWorktree = join(rootDir, 'main');
+  const linkedWorktree = join(rootDir, 'linked');
+
+  runGit(['init', '--bare', '-b', 'main', origin], rootDir);
+  runGit(['init', '-b', 'main', seed], rootDir);
+  writeFileSync(join(seed, 'file.txt'), 'initial\n');
+  runGit(['add', 'file.txt'], seed);
+  runGit(['-c', 'commit.gpgsign=false', 'commit', '-m', 'initial'], seed);
+  runGit(['remote', 'add', 'origin', origin], seed);
+  runGit(['push', '-u', 'origin', 'main'], seed);
+
+  const mergedBranch = 'merged-feature';
+  runGit(['checkout', '-b', mergedBranch], seed);
+  writeFileSync(join(seed, 'merged.txt'), 'merged\n');
+  runGit(['add', 'merged.txt'], seed);
+  runGit(['-c', 'commit.gpgsign=false', 'commit', '-m', 'merged work'], seed);
+  runGit(['push', '-u', 'origin', mergedBranch], seed);
+  runGit(['checkout', 'main'], seed);
+  runGit(['merge', mergedBranch], seed);
+  runGit(['push', 'origin', 'main'], seed);
+
+  const squashMergedBranch = 'squash-feature';
+  runGit(['checkout', '-b', squashMergedBranch], seed);
+  writeFileSync(join(seed, 'squash-a.txt'), 'a\n');
+  runGit(['add', 'squash-a.txt'], seed);
+  runGit(['-c', 'commit.gpgsign=false', 'commit', '-m', 'squash part one'], seed);
+  writeFileSync(join(seed, 'squash-b.txt'), 'b\n');
+  runGit(['add', 'squash-b.txt'], seed);
+  runGit(['-c', 'commit.gpgsign=false', 'commit', '-m', 'squash part two'], seed);
+  runGit(['push', '-u', 'origin', squashMergedBranch], seed);
+  runGit(['checkout', 'main'], seed);
+  runGit(['merge', '--squash', squashMergedBranch], seed);
+  runGit(['-c', 'commit.gpgsign=false', 'commit', '-m', 'squashed squash work'], seed);
+  runGit(['push', 'origin', 'main'], seed);
+
+  const unmergedBranch = 'unmerged-feature';
+  runGit(['checkout', '-b', unmergedBranch], seed);
+  writeFileSync(join(seed, 'unmerged.txt'), 'unmerged\n');
+  runGit(['add', 'unmerged.txt'], seed);
+  runGit(['-c', 'commit.gpgsign=false', 'commit', '-m', 'unmerged work'], seed);
+  runGit(['push', '-u', 'origin', unmergedBranch], seed);
+  runGit(['checkout', 'main'], seed);
+
+  runGit(['clone', origin, mainWorktree], rootDir);
+  runGit(['worktree', 'add', '-b', 'feature/push-delete-test', linkedWorktree], mainWorktree);
+
+  return {
+    rootDir,
+    mainWorktree,
+    linkedWorktree,
+    mergedBranch,
+    squashMergedBranch,
+    unmergedBranch,
+    cleanup: () => {
+      rmSync(rootDir, { recursive: true, force: true });
+    },
+  };
+}
+
 process.on('exit', () => {
   if (linkedWorktreeSeed) rmSync(linkedWorktreeSeed.rootDir, { recursive: true, force: true });
 });

@@ -8,12 +8,7 @@ import {
 import { getGitWorktreeRelaxationForMatch } from '@/gate/analyzer/git/worktree-relaxation';
 import { pairedEnvironments } from '../../core/differential-inputs';
 import { createLinkedWorktreeFixture } from '../../helpers';
-
-function argvOf(line: string): string[] {
-  return line.split(/\s+/).filter((word) => word.length > 0);
-}
-
-const noPath = () => false;
+import { argvOf, makeGitRelaxationRunner, noPath } from './git-relaxation-helpers';
 
 describe('git rule dispatch', () => {
   test('restore help remains non-destructive inside a short option cluster', () => {
@@ -276,27 +271,7 @@ describe('worktree relaxation', () => {
   });
 
   test('a local discard is relaxed only in a linked worktree Git reads plainly', () => {
-    const relaxationFor = (
-      line: string,
-      options: {
-        variables?: Record<string, string>;
-        assignments?: ReadonlyMap<string, string>;
-        cwd?: string;
-        worktreeMode?: boolean;
-        dynamicArguments?: boolean;
-      } = {},
-    ) => {
-      const argv = argvOf(line);
-      const match = analyzeGitRule(argv, noPath);
-      if (!match) throw new Error(`expected a rule for ${line}`);
-      return getGitWorktreeRelaxationForMatch(argv, match, {
-        environment: pairedEnvironments(options.variables ?? {}, fixture.rootDir),
-        cwd: options.cwd ?? fixture.linkedWorktree,
-        envAssignments: options.assignments,
-        worktreeMode: options.worktreeMode ?? true,
-        dynamicArguments: options.dynamicArguments,
-      });
-    };
+    const relaxationFor = makeGitRelaxationRunner(getGitWorktreeRelaxationForMatch, fixture);
 
     const rows: readonly {
       readonly line: string;

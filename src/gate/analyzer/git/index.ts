@@ -12,6 +12,7 @@ import {
   splitAtDoubleDash,
 } from './parse';
 import { analyzeGitRule, matchesGitLongOption } from './rules';
+import { getPushDeleteMergedRelaxationForMatch } from './push-delete-relaxation';
 import { getGitTempRootRelaxationForMatch } from './temp-root-relaxation';
 import { getGitExecutionContext } from './worktree';
 import {
@@ -117,6 +118,7 @@ function evaluateGitWords(
 
   const relaxation =
     getGitWorktreeRelaxationForMatch(tokens, match, options) ??
+    getPushDeleteMergedRelaxationForMatch(tokens, match, options) ??
     getGitTempRootRelaxationForMatch(words, match, options);
   if (!relaxation) return match;
   onRelaxation?.(relaxation);

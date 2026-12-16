@@ -30,7 +30,7 @@ export interface GitAnalyzeOptions {
 }
 
 export interface GitRelaxation {
-  kind: 'worktree' | 'temp-root';
+  kind: 'worktree' | 'temp-root' | 'push-delete-merged';
   originalReason: string;
   gitCwd: string;
 }
@@ -101,7 +101,7 @@ export function isNonRelaxableLocalDiscard(
   return normalizedSubcommand === 'clean' && countCleanForceFlags(rest) > 1;
 }
 
-function hasDynamicGitArgument(tokens: readonly string[]): boolean {
+export function hasDynamicGitArgument(tokens: readonly string[]): boolean {
   return tokens.some((token) => /[$*?[]/.test(token));
 }
 

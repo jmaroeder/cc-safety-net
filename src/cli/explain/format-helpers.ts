@@ -198,6 +198,15 @@ export function formatStepStyleD(
       return { lines, incrementStep: true };
     }
 
+    case 'push-delete-relaxation': {
+      lines.push('');
+      lines.push(`STEP ${stepNum} ${box.h} Push-delete relaxation`);
+      lines.push(`  Mode:   ${ENV_FLAGS.worktree.name}`);
+      lines.push(`  Git cwd: ${step.gitCwd}`);
+      lines.push(`  Result: Allowed deletion of merged branches from a linked worktree`);
+      return { lines, incrementStep: true };
+    }
+
     case 'tmpdir-check':
       return null;
 

@@ -301,7 +301,7 @@ function localGitConfigEnablesRecursiveSubmodules(targets: LinkedWorktreeTargets
     .some((configPath) => gitConfigFileEnablesRecursiveSubmodules(configPath));
 }
 
-function getTrustedGitBinary(): string | null {
+export function getTrustedGitBinary(): string | null {
   return TRUSTED_GIT_BINARIES.find((gitBinary) => existsSync(gitBinary)) ?? null;
 }
 
@@ -313,7 +313,7 @@ export function isGitConfigEnvName(name: string): boolean {
   );
 }
 
-function withoutGitConfigEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+export function withoutGitConfigEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(env).filter(([key]) => !isGitConfigEnvName(key)));
 }
 

@@ -1215,7 +1215,12 @@ function recordCommandAnalyzerTrace(
   });
   if (relaxation) {
     context.options.trace?.recordSegment({
-      type: relaxation.kind === 'worktree' ? 'worktree-relaxation' : 'temp-root-relaxation',
+      type:
+        relaxation.kind === 'worktree'
+          ? 'worktree-relaxation'
+          : relaxation.kind === 'temp-root'
+            ? 'temp-root-relaxation'
+            : 'push-delete-relaxation',
       originalReason: relaxation.originalReason,
       gitCwd: relaxation.gitCwd,
     });

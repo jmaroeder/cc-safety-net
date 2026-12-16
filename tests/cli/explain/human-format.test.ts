@@ -1,10 +1,10 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterAll, afterEach, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { formatTraceHuman } from '@/cli/explain/format';
 import { explainCommand } from '@/gate/explain';
-import { runGit, withLinkedWorktreeFixture } from '../../helpers';
+import { createPushDeleteWorktreeFixture, runGit, withLinkedWorktreeFixture } from '../../helpers';
 import { policySnapshot } from '../../helpers/policy';
 import {
   createTempRoot,
@@ -14,6 +14,12 @@ import {
 } from '../../helpers/temp-home';
 
 afterEach(removeTempRoots);
+
+const pushDeleteFixture = createPushDeleteWorktreeFixture();
+
+afterAll(() => {
+  pushDeleteFixture.cleanup();
+});
 
 test('human explain shows a sanitized custom reason override and leaves unrelated commands allowed', () => {
   const home = createTempRoot('explain-override-');
@@ -62,6 +68,20 @@ test('human explain names the linked worktree that permits a local discard', asy
     expect(text).toContain(fixture.linkedWorktree);
     expect(text).toContain('Allowed local discard in linked worktree');
   });
+});
+
+test('human explain names the merged-branch push delete permitted in a linked worktree', () => {
+  const home = createTempRoot('explain-push-delete-');
+  const result = explainCommand(
+    `git push --delete origin ${pushDeleteFixture.mergedBranch}`,
+    { cwd: pushDeleteFixture.linkedWorktree },
+    environmentFor(home, isolationEnv(home, { CC_SAFETY_NET_WORKTREE: '1' })),
+  );
+  expect(result.result).toBe('allowed');
+  const text = formatTraceHuman(result);
+  expect(text).toContain('Push-delete relaxation');
+  expect(text).toContain(pushDeleteFixture.linkedWorktree);
+  expect(text).toContain('Allowed deletion of merged branches from a linked worktree');
 });
 
 test('human explain truncates long segment headings while retaining the full input and denial', () => {
