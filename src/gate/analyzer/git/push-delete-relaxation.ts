@@ -1,16 +1,10 @@
 import { isBranchMergedIntoDefaultBranch } from '@/core/git/merged-branch';
 import type { GitRuleMatch } from './rules';
 import {
-  hasDynamicGitArgument,
+  getMergedBranchRelaxationRepository,
   type GitAnalyzeOptions,
   type GitRelaxation,
 } from './worktree-relaxation';
-import {
-  findGitRepositoryRoot,
-  getGitExecutionContext,
-  hasGitContextEnvOverride,
-  mayRedirectGitRepository,
-} from './worktree';
 
 const SHELL_METACHARACTERS = /[$`|;&><(){}[\]*?~!#]/;
 
@@ -19,36 +13,17 @@ export function getPushDeleteMergedRelaxationForMatch(
   match: GitRuleMatch,
   options: GitAnalyzeOptions,
 ): GitRelaxation | null {
-  if (match.id !== 'git.push-delete' || !options.worktreeMode) return null;
-  if (hasGitContextEnvOverride(options.environment.env, options.envAssignments)) return null;
-  if (options.dynamicArguments || hasDynamicGitArgument(tokens)) return null;
-
-  const context = getGitExecutionContext(tokens, options.cwd, options.environment.paths);
-  if (!context.gitCwd) return null;
-
-  const facts = options.environment.worktreeFacts(context.gitCwd);
-  const repositoryRoot = findGitRepositoryRoot(context.gitCwd, options.environment.paths);
-  if (
-    facts === null ||
-    repositoryRoot === null ||
-    mayRedirectGitRepository(
-      tokens,
-      context.gitCwd,
-      repositoryRoot,
-      options.environment,
-      options.envAssignments,
-    )
-  ) {
-    return null;
-  }
+  if (match.id !== 'git.push-delete') return null;
+  const repository = getMergedBranchRelaxationRepository(tokens, options);
+  if (repository === null) return null;
 
   const parsed = parseExplicitPushDelete(tokens);
   if (parsed === null) return null;
 
   return parsed.branches.every((branch) =>
-    isBranchMergedIntoDefaultBranch(repositoryRoot, parsed.remote, branch),
+    isBranchMergedIntoDefaultBranch(repository.repositoryRoot, parsed.remote, branch),
   )
-    ? { kind: 'push-delete-merged', originalReason: match.reason, gitCwd: context.gitCwd }
+    ? { kind: 'push-delete-merged', originalReason: match.reason, gitCwd: repository.gitCwd }
     : null;
 }
 

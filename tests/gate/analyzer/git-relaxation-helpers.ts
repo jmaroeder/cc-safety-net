@@ -1,3 +1,4 @@
+import { expect } from 'bun:test';
 import { analyzeGitRule, type GitRuleMatch } from '@/gate/analyzer/git/rules';
 import type { GitAnalyzeOptions, GitRelaxation } from '@/gate/analyzer/git/worktree-relaxation';
 import { pairedEnvironments } from '../../core/differential-inputs';
@@ -14,6 +15,28 @@ export interface GitRelaxationRowOptions {
   cwd?: string;
   worktreeMode?: boolean;
   dynamicArguments?: boolean;
+}
+
+export interface GitRelaxationMatrixRow {
+  readonly line: string;
+  readonly options?: GitRelaxationRowOptions;
+  readonly relaxed: boolean;
+}
+
+export function expectGitRelaxationMatrix(
+  rows: readonly GitRelaxationMatrixRow[],
+  relaxationFor: (line: string, options?: GitRelaxationRowOptions) => GitRelaxation | null,
+  expected: { kind: GitRelaxation['kind']; reason: string; gitCwd: string },
+): void {
+  for (const row of rows) {
+    const relaxation = relaxationFor(row.line, row.options);
+    expect(relaxation !== null, row.line).toBe(row.relaxed);
+    if (row.relaxed) {
+      expect(relaxation?.kind).toBe(expected.kind);
+      expect(relaxation?.originalReason).toContain(expected.reason);
+      expect(relaxation?.gitCwd).toBe(expected.gitCwd);
+    }
+  }
 }
 
 export function makeGitRelaxationRunner(

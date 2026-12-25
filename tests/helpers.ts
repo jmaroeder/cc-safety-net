@@ -195,7 +195,9 @@ export interface PushDeleteWorktreeFixture {
   cleanup: () => void;
 }
 
-export function createPushDeleteWorktreeFixture(): PushDeleteWorktreeFixture {
+export function createPushDeleteWorktreeFixture(
+  options: { localFeatureBranches?: boolean } = {},
+): PushDeleteWorktreeFixture {
   const rootDir = mkdtempSync(
     join(process.env.CC_SAFETY_NET_TEST_TMPDIR ?? tmpdir(), 'safety-net-push-delete-'),
   );
@@ -246,6 +248,11 @@ export function createPushDeleteWorktreeFixture(): PushDeleteWorktreeFixture {
 
   runGit(['clone', origin, mainWorktree], rootDir);
   runGit(['worktree', 'add', '-b', 'feature/push-delete-test', linkedWorktree], mainWorktree);
+  if (options.localFeatureBranches) {
+    for (const branch of [mergedBranch, squashMergedBranch, unmergedBranch]) {
+      runGit(['branch', branch, `origin/${branch}`], mainWorktree);
+    }
+  }
 
   return {
     rootDir,

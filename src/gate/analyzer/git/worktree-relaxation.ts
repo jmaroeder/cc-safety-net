@@ -30,9 +30,38 @@ export interface GitAnalyzeOptions {
 }
 
 export interface GitRelaxation {
-  kind: 'worktree' | 'temp-root' | 'push-delete-merged';
+  kind: 'worktree' | 'temp-root' | 'push-delete-merged' | 'branch-force-delete-merged';
   originalReason: string;
   gitCwd: string;
+}
+
+export function getMergedBranchRelaxationRepository(
+  tokens: readonly string[],
+  options: GitAnalyzeOptions,
+): { gitCwd: string; repositoryRoot: string } | null {
+  if (!options.worktreeMode) return null;
+  if (hasGitContextEnvOverride(options.environment.env, options.envAssignments)) return null;
+  if (options.dynamicArguments || hasDynamicGitArgument(tokens)) return null;
+
+  const context = getGitExecutionContext(tokens, options.cwd, options.environment.paths);
+  if (!context.gitCwd) return null;
+
+  const facts = options.environment.worktreeFacts(context.gitCwd);
+  const repositoryRoot = findGitRepositoryRoot(context.gitCwd, options.environment.paths);
+  if (facts === null || repositoryRoot === null) return null;
+  if (
+    mayRedirectGitRepository(
+      tokens,
+      context.gitCwd,
+      repositoryRoot,
+      options.environment,
+      options.envAssignments,
+    )
+  ) {
+    return null;
+  }
+
+  return { gitCwd: context.gitCwd, repositoryRoot };
 }
 
 export function getGitWorktreeRelaxationForMatch(
@@ -101,7 +130,7 @@ export function isNonRelaxableLocalDiscard(
   return normalizedSubcommand === 'clean' && countCleanForceFlags(rest) > 1;
 }
 
-export function hasDynamicGitArgument(tokens: readonly string[]): boolean {
+function hasDynamicGitArgument(tokens: readonly string[]): boolean {
   return tokens.some((token) => /[$*?[]/.test(token));
 }
 

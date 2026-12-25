@@ -207,6 +207,15 @@ export function formatStepStyleD(
       return { lines, incrementStep: true };
     }
 
+    case 'branch-force-delete-relaxation': {
+      lines.push('');
+      lines.push(`STEP ${stepNum} ${box.h} Branch force-delete relaxation`);
+      lines.push(`  Mode:   ${ENV_FLAGS.worktree.name}`);
+      lines.push(`  Git cwd: ${step.gitCwd}`);
+      lines.push(`  Result: Allowed force deletion of merged branches in a linked worktree`);
+      return { lines, incrementStep: true };
+    }
+
     case 'tmpdir-check':
       return null;
 

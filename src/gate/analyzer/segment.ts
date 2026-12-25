@@ -1220,7 +1220,9 @@ function recordCommandAnalyzerTrace(
           ? 'worktree-relaxation'
           : relaxation.kind === 'temp-root'
             ? 'temp-root-relaxation'
-            : 'push-delete-relaxation',
+            : relaxation.kind === 'push-delete-merged'
+              ? 'push-delete-relaxation'
+              : 'branch-force-delete-relaxation',
       originalReason: relaxation.originalReason,
       gitCwd: relaxation.gitCwd,
     });

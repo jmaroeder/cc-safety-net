@@ -2,7 +2,11 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { realpathSync } from 'node:fs';
 import { getPushDeleteMergedRelaxationForMatch } from '@/gate/analyzer/git/push-delete-relaxation';
 import { createPushDeleteWorktreeFixture } from '../../helpers';
-import { type GitRelaxationRowOptions, makeGitRelaxationRunner } from './git-relaxation-helpers';
+import {
+  expectGitRelaxationMatrix,
+  type GitRelaxationMatrixRow,
+  makeGitRelaxationRunner,
+} from './git-relaxation-helpers';
 
 const fixture = createPushDeleteWorktreeFixture();
 
@@ -13,11 +17,7 @@ afterAll(() => {
 describe('push-delete merged-branch relaxation', () => {
   const relaxationFor = makeGitRelaxationRunner(getPushDeleteMergedRelaxationForMatch, fixture);
 
-  const rows: readonly {
-    readonly line: string;
-    readonly options?: GitRelaxationRowOptions;
-    readonly relaxed: boolean;
-  }[] = [
+  const rows: readonly GitRelaxationMatrixRow[] = [
     { line: 'git push --delete origin merged-feature', relaxed: true },
     { line: 'git push -d origin merged-feature', relaxed: true },
     { line: 'git push --delete origin squash-feature', relaxed: true },
@@ -68,15 +68,11 @@ describe('push-delete merged-branch relaxation', () => {
   ];
 
   test('the matrix relaxes merged-branch deletes only when every gate holds', () => {
-    for (const row of rows) {
-      const relaxation = relaxationFor(row.line, row.options);
-      expect(relaxation !== null, row.line).toBe(row.relaxed);
-      if (row.relaxed) {
-        expect(relaxation?.kind).toBe('push-delete-merged');
-        expect(relaxation?.originalReason).toContain('git push deletes remote refs');
-        expect(relaxation?.gitCwd).toBe(realpathSync(fixture.linkedWorktree));
-      }
-    }
+    expectGitRelaxationMatrix(rows, relaxationFor, {
+      kind: 'push-delete-merged',
+      reason: 'git push deletes remote refs',
+      gitCwd: realpathSync(fixture.linkedWorktree),
+    });
   });
 
   test('the linked worktree check reads facts from the execution cwd', () => {
